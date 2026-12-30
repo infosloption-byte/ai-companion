@@ -6,7 +6,7 @@ type Props = { searchParams: Promise<{ error?: string; message?: string; next?: 
 export default async function LoginPage({ searchParams }: Props) {
   const params = await searchParams;
   const errors: Record<string, string> = {
-    credentials: "That email and password combination could not be verified.",
+    credentials: "That email and password combination could not be verified.",\n    unconfirmed: "Please confirm your email address using the link we sent you, then sign in again. If you cannot find the email, check your spam folder.",\n    auth: "We could not complete sign-in. Please try again in a moment.",
     missing: "Enter your email and password.",
     callback: "The sign-in link could not be verified. Please try again."
   };
