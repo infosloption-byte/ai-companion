@@ -9,10 +9,10 @@ Kindred is an 18+ AI companion experience. It is designed to be transparent that
 - Vercel deployment
 
 ## Local setup
-1. Use Node.js 20.9+.
+1. Use the Node.js version required by the installed Next.js and AI SDK packages (check their `engines` fields).
 2. Copy `.env.example` to `.env.local`.
 3. Create a dedicated Supabase project for this app and add its URL and publishable/anon key.
-4. Add an AI Gateway API key and choose a currently available chat model.
+4. Set `AI_GATEWAY_MODEL` to a model ID from `https://ai-gateway.vercel.sh/v1/models`. Vercel deployments can authenticate with Vercel OIDC; local development uses `AI_GATEWAY_API_KEY` in `.env.local`.
 5. Run `npm install`, then `npm run dev`.
 
 ## Security principles
@@ -23,4 +23,4 @@ Kindred is an 18+ AI companion experience. It is designed to be transparent that
 - The product is for adults (18+) and must not impersonate a human or claim sentience.
 
 ## Status
-Initial product shell. Authentication, persistence, chat generation, image generation, moderation and admin controls are added in subsequent implementation steps. Do not use real user data until those controls are in place.
+Authentication, owner-scoped companion profiles, private conversation persistence, optional AI Gateway chat generation, and user-managed memories are implemented. AI replies remain inactive until `AI_GATEWAY_MODEL` is configured and gateway authentication is available. Image generation, full moderation workflows, export/delete controls and admin security tools are still in progress. Review the safety and privacy status before inviting real users.
