@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Heart, Compass, MessageCircle, Brain, ShieldCheck, Plus, Menu, X, LogOut, Users, ChevronLeft, ChevronRight, MoreHorizontal, UserRound, Settings } from "lucide-react";
+import { Heart, Compass, MessageCircle, Brain, ShieldCheck, Plus, Menu, X, LogOut, Users, ChevronLeft, ChevronRight, MoreHorizontal, UserRound } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
 
 const items = [
