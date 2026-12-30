@@ -21,7 +21,7 @@ export default async function EditCompanionPage({ params, searchParams }: Props)
       <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c3a8d6]">COMPANION STUDIO</p>
       <h1 className="display mt-3 text-3xl font-bold">Edit {companion.name}</h1>
       <p className="mt-2 text-xs leading-5 text-[#918a9c]">Refine their fictional identity. Changes are saved to your private account.</p>
-      {query.error && <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-200">We couldn't save those changes. Please check the fields and try again.</p>}
+      {query.error && <p role="alert" className="mt-5 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-200">We couldn&apos;t save those changes. Please check the fields and try again.</p>}
       <form action={updateCompanion} className="mt-6 space-y-4">
         <input type="hidden" name="id" value={companion.id}/>
         <div><label htmlFor="name" className="mb-2 block text-xs font-medium">Name</label><input id="name" name="name" required maxLength={48} defaultValue={companion.name} className="field"/></div>
