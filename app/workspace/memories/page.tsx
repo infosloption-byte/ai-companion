@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createMemory, deleteMemory } from "./actions";
+import { createMemory, deleteMemory, setMemoryPreference } from "./actions";
 
 type Props = { searchParams: Promise<{ error?: string; saved?: string; deleted?: string }> };
 
@@ -37,7 +37,7 @@ export default async function MemoriesPage({ searchParams }: Props) {
           <button className="btn-primary w-full text-xs">Save memory</button>
         </form>
       </section>
-      <section><div className="mb-4 flex items-center justify-between"><div><h2 className="display text-xl font-bold">Saved memories</h2><p className="mt-1 text-xs text-[#8e8799]">{memories?.length || 0} saved</p></div><span className="rounded-full border border-white/[.08] px-3 py-1.5 text-[10px] text-[#a69caf]">{profile?.memory_enabled ? "Memory enabled" : "Memory paused"}</span></div>
+      <section><div className="mb-4 flex items-center justify-between"><div><h2 className="display text-xl font-bold">Saved memories</h2><p className="mt-1 text-xs text-[#8e8799]">{memories?.length || 0} saved</p></div><form action={setMemoryPreference}><input type="hidden" name="enabled" value={profile?.memory_enabled ? "false" : "true"}/><button className="rounded-full border border-white/[.08] px-3 py-1.5 text-[10px] text-[#c7b5d7] hover:bg-white/[.05]">{profile?.memory_enabled ? "Pause memory" : "Enable memory"}</button></form></div>
         {!memories?.length ? <div className="card p-8 text-center"><div className="display text-lg font-bold">Nothing saved yet</div><p className="mt-2 text-xs text-[#8f899a]">Add your first memory when you're ready. You can edit or delete it later.</p></div> :
           <div className="space-y-3">{memories.map(memory=><article key={memory.id} className="card p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><span className="text-[9px] font-bold uppercase tracking-[.16em] text-[#c6a8d7]">{categories.find(([value])=>value===memory.category)?.[1] || memory.category}</span><h3 className="mt-2 text-sm font-semibold">{memory.title}</h3><p className="mt-2 whitespace-pre-wrap break-words text-xs leading-6 text-[#a49dad]">{memory.content}</p><p className="mt-3 text-[10px] text-[#746e7e]">{memory.companion_id ? `For ${names.get(memory.companion_id) || "a companion"}` : "General memory"} · {new Date(memory.created_at).toLocaleDateString()}</p></div><div className="flex shrink-0 items-center gap-3"><Link href={`/workspace/memories/${memory.id}/edit`} className="text-xs text-[#d8b4d7] hover:text-white">Edit</Link><form action={deleteMemory}><input type="hidden" name="id" value={memory.id}/><button className="text-xs text-[#c18d9d] hover:text-white">Delete</button></form></div></div></article>)}</div>}
       </section>
