@@ -1,0 +1,9 @@
+import Link from "next/link";
+import {notFound,redirect} from "next/navigation";
+import {createClient} from "@/lib/supabase/server";
+type Props={params:Promise<{id:string}>};
+export default async function CompanionPage({params}:Props){
+ const {id}=await params;const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
+ const {data:c}=await supabase.from("companions").select("id,name,personality,backstory,visual_description,created_at").eq("id",id).eq("user_id",user.id).maybeSingle();if(!c)notFound();
+ return <main className="mx-auto min-h-screen max-w-3xl px-5 py-12"><Link href="/workspace" className="text-xs text-[#cdb4df] hover:text-white">← Back to your space</Link><section className="card mt-6 p-8 sm:p-10"><div className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-[#e8b9d3] to-[#a69ae7] text-2xl font-bold text-[#291b30]">{c.name.slice(0,1).toUpperCase()}</div><p className="mt-7 text-[10px] font-bold uppercase tracking-[.2em] text-[#c3a8d6]">YOUR AI COMPANION</p><h1 className="display mt-2 text-4xl font-bold">{c.name}</h1><p className="mt-2 text-sm text-[#b9a9c8]">{c.personality}</p>{c.backstory&&<div className="mt-7"><h2 className="text-xs font-semibold">Backstory</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#a49dad]">{c.backstory}</p></div>}{c.visual_description&&<div className="mt-6"><h2 className="text-xs font-semibold">Visual identity</h2><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[#a49dad]">{c.visual_description}</p></div>}<div className="mt-8 rounded-xl border border-white/[.07] bg-white/[.025] p-4 text-xs leading-5 text-[#9992a3]">This profile is stored in your dedicated Kindred database and is protected by account-level access policies.</div><Link href="/workspace" className="btn-primary mt-7 inline-block text-xs">Back to companions</Link></section></main>;
+}
