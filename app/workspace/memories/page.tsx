@@ -22,7 +22,6 @@ export default async function MemoriesPage({ searchParams }: Props) {
   ]);
   const names = new Map((companions || []).map(c => [c.id, c.name]));
   return <main className="mx-auto min-h-screen max-w-5xl px-5 py-10 sm:px-8">
-    <header className="flex flex-wrap items-center justify-between gap-4"><Link href="/workspace" className="display text-xl font-extrabold">kindred<span className="text-[#d6a9ce]">.</span></Link><Link href="/workspace" className="text-xs text-[#cdb4df]">← Workspace</Link></header>
     <section className="mt-12"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c3a8d6]">YOUR CONTROL, ALWAYS</p><h1 className="display mt-3 text-4xl font-bold">Your memories</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-[#9791a2]">Keep only the details you want Kindred to remember. These are user-managed notes; nothing is automatically added in this version.</p></section>
     {params.error && <p role="alert" className="mt-6 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-200">We couldn&apos;t complete that action. Check the details and try again.</p>}
     {params.saved && <p className="mt-6 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs text-emerald-200">Memory saved.</p>}
