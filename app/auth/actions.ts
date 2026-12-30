@@ -6,7 +6,7 @@ export async function signIn(formData: FormData) {
  const email=String(formData.get("email")||"").trim(), password=String(formData.get("password")||""), next=safeNext(formData.get("next"));
  if(!email||!password) redirect("/login?error=missing");
  const supabase=await createClient(); const {error}=await supabase.auth.signInWithPassword({email,password});
- if(error) redirect("/login?error=credentials"); redirect(next);
+ if(error) {\n  if(error.code === "email_not_confirmed") redirect("/login?error=unconfirmed");\n  if(error.code === "invalid_credentials") redirect("/login?error=credentials");\n  redirect("/login?error=auth");\n }\n redirect(next);
 }
 export async function signUp(formData: FormData) {
  const email=String(formData.get("email")||"").trim(), password=String(formData.get("password")||""), ageConfirmed=formData.get("age_confirmed")==="on";
