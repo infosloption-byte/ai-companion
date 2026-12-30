@@ -1,13 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Heart, Sparkles, MessageCircle, Image as ImageIcon, Brain, Settings, Plus, Send, ChevronRight, Compass, ShieldCheck, WandSparkles, Menu, X, MoonStar, Camera, LockKeyhole, ArrowUpRight, MoreHorizontal } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { Heart, Sparkles, MessageCircle, Image as ImageIcon, Brain, Settings, Plus, Send, ChevronRight, Compass, ShieldCheck, WandSparkles, Menu, X, MoonStar, Camera, LockKeyhole, ArrowUpRight, MoreHorizontal, ChevronLeft, ChevronRight } from "lucide-react";
 
 type Tab = "overview" | "chat" | "studio" | "memories" | "settings";
 const suggestions = ["Tell me about your day", "Let's plan a little adventure", "What have you been thinking about?"];
 
 export default function Home() {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("overview");
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => { let active = true; const supabase = createClient(); supabase.auth.getUser().then(({ data }) => { if (active && data.user) router.replace("/workspace"); }); const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => { if (session?.user) router.replace("/workspace"); }); return () => { active = false; listener.subscription.unsubscribe(); }; }, [router]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState<string[]>([]);
@@ -31,12 +38,12 @@ export default function Home() {
 
   return <main className="min-h-screen">
     <div className="flex min-h-screen">
-      <aside className="sidebar panel-scroll hidden w-[220px] shrink-0 border-r border-white/[.07] px-4 py-7 md:flex md:flex-col xl:w-[250px] xl:px-5">
-        <a href="#" className="mb-12 flex items-center gap-3 px-2"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-[#f2bfd7] to-[#aa9af0] text-[#25172b]"><Heart size={19} fill="currentColor"/></span><span className="display text-[21px] font-extrabold tracking-tight">kindred<span className="text-[#d6a9ce]">.</span></span></a>
-        <div className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.2em] text-[#777183]">Your space</div>
-        <nav className="flex flex-col gap-1">{nav.map(item => <button key={item.id} onClick={() => setTab(item.id)} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-[13px] transition ${tab===item.id?"bg-white/[.09] text-white":"text-[#aaa4b5] hover:bg-white/[.04] hover:text-white"}`}><item.icon size={17}/>{item.label}{tab===item.id && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#e8b5d2]"/>}</button>)}</nav>
-        <div className="mt-auto rounded-2xl border border-white/[.07] bg-white/[.025] p-4"><div className="mb-2 flex items-center gap-2 text-xs font-semibold"><ShieldCheck size={15} className="text-[#b7a6f0]"/> Your privacy matters</div><p className="text-[11px] leading-5 text-[#898395]">You’re always in control of what Kindred remembers. Review or clear memories anytime.</p><button onClick={()=>setTab("settings")} className="mt-3 text-[11px] font-semibold text-[#dcb2d1]">Privacy controls <ArrowUpRight size={12} className="ml-1 inline"/></button></div>
-        <div className="mt-5 flex items-center gap-3 px-2"><div className="grid h-9 w-9 place-items-center rounded-full bg-[#292337] text-sm">Y</div><div><div className="text-xs font-semibold">Your account</div><div className="text-[10px] text-[#827c8d]">Guest preview</div></div><MoreHorizontal className="ml-auto text-[#827c8d]" size={17}/></div>
+      <aside className={`sidebar panel-scroll sticky top-0 hidden h-screen shrink-0 border-r border-white/[.07] py-7 transition-[width] duration-200 md:flex md:flex-col ${collapsed ? "w-[76px] px-3" : "w-[220px] px-4 xl:w-[250px] xl:px-5"}`}>
+        <div className={`mb-12 flex items-center ${collapsed ? "justify-center" : "justify-between px-2"}`}><a href="/" className="flex min-w-0 items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-[#f2bfd7] to-[#aa9af0] text-[#25172b]"><Heart size={19} fill="currentColor"/></span>{!collapsed && <span className="display text-[21px] font-extrabold tracking-tight">kindred<span className="text-[#d6a9ce]">.</span></span>}</a></div>
+        <div className={`mb-3 text-[10px] font-bold uppercase tracking-[.2em] text-[#777183] ${collapsed ? "text-center" : "px-3"}`}>{collapsed ? "•••" : "Your space"}</div>
+        <nav className="flex flex-col gap-1">{nav.map(item => <button key={item.id} onClick={() => setTab(item.id)} title={collapsed ? item.label : undefined} className={`flex items-center rounded-xl py-3 text-left text-[13px] transition ${collapsed ? "justify-center px-2" : "gap-3 px-3"} ${tab===item.id?"bg-white/[.09] text-white":"text-[#aaa4b5] hover:bg-white/[.04] hover:text-white"}`}><item.icon size={17}/>{!collapsed && item.label}{tab===item.id && !collapsed && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#e8b5d2]"/>}</button>)}</nav>
+        <div className={`mt-auto rounded-2xl border border-white/[.07] bg-white/[.025] ${collapsed ? "p-2" : "p-4"}`}><div className={`mb-2 flex items-center gap-2 text-xs font-semibold ${collapsed ? "justify-center" : ""}`}><ShieldCheck size={15} className="shrink-0 text-[#b7a6f0]"/>{!collapsed && "Your privacy matters"}</div>{!collapsed && <><p className="text-[11px] leading-5 text-[#898395]">You’re always in control of what Kindred remembers. Review or clear memories anytime.</p><button onClick={()=>setTab("settings")} className="mt-3 text-[11px] font-semibold text-[#dcb2d1]">Privacy controls <ArrowUpRight size={12} className="ml-1 inline"/></button></>}</div>
+        <div className={`relative mt-5 flex items-center rounded-xl ${collapsed ? "justify-center" : "gap-3 px-2"}`}><div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#292337] text-sm">G</div>{!collapsed && <div className="min-w-0 flex-1"><div className="text-xs font-semibold">Your account</div><div className="text-[10px] text-[#827c8d]">Guest preview</div></div>}<button type="button" onClick={()=>setAccountOpen(v=>!v)} aria-label="Open account options" aria-expanded={accountOpen} title="Account options" className="rounded-lg p-2 text-[#827c8d] hover:bg-white/[.06] hover:text-white"><MoreHorizontal size={18}/></button>{accountOpen && <div className={`absolute bottom-12 z-50 w-[220px] rounded-2xl border border-white/10 bg-[#201b29] p-2 shadow-2xl ${collapsed ? "left-12" : "right-0"}`}><div className="border-b border-white/[.07] px-3 py-2"><p className="text-xs font-semibold">Welcome to Kindred</p><p className="mt-1 text-[10px] text-[#9991a3]">Sign in to keep your space private.</p></div><Link href="/login" className="block rounded-lg px-3 py-3 text-xs font-semibold text-[#eee7f2] hover:bg-white/[.06]">Sign in</Link><Link href="/signup" className="mt-1 block rounded-lg bg-gradient-to-r from-[#e9b4d0] to-[#b6a6ef] px-3 py-3 text-center text-xs font-bold text-[#24172b]">Create an account</Link></div>}</div><button type="button" onClick={()=>setCollapsed(v=>!v)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand menu" : "Minimise menu"} className={`mt-4 hidden items-center rounded-xl py-2 text-[11px] text-[#827c8d] hover:bg-white/[.05] hover:text-white lg:flex ${collapsed ? "justify-center" : "gap-2 px-3"}`}>{collapsed ? <ChevronRight size={16}/> : <><ChevronLeft size={16}/> Minimise menu</>}</button>
       </aside>
 
       <section className="min-w-0 flex-1">
