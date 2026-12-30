@@ -49,7 +49,10 @@ export default function ChatPanel({ companionId, companionName, initialConversat
       <header className="flex items-center gap-3 border-b border-white/[.07] p-4 sm:p-5">
         <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-[#e8b9d3] to-[#a69ae7] text-lg font-bold text-[#291b30]">{companionName.slice(0,1).toUpperCase()}</div>
         <div className="min-w-0"><h1 className="display truncate text-lg font-bold">{companionName}</h1><p className="mt-0.5 text-[10px] text-[#8f899a]">Fictional AI companion · Conversation history</p></div>
-        <span className="ml-auto hidden items-center gap-1.5 rounded-full border border-white/[.07] px-3 py-1.5 text-[10px] text-[#9992a3] sm:inline-flex"><Sparkles size={12}/> Kindred chat</span>
+        <div className="ml-auto flex items-center gap-2">
+          <Link href="/workspace/conversations" className="hidden text-[10px] text-[#bba8cb] hover:text-white sm:inline">History</Link>
+          <Link href={`/workspace/companions/${companionId}/chat?new=1`} className="rounded-full border border-white/[.08] px-3 py-2 text-[10px] text-[#cdb4df] hover:bg-white/[.05]">New chat</Link>
+        </div>
       </header>
       <div className="panel-scroll flex-1 space-y-4 p-4 sm:p-6" aria-live="polite">
         {messages.length === 0 && <div className="mx-auto flex min-h-[38vh] max-w-sm flex-col items-center justify-center text-center">
