@@ -23,4 +23,4 @@ Kindred is an 18+ AI companion experience. It is designed to be transparent that
 - The product is for adults (18+) and must not impersonate a human or claim sentience.
 
 ## Status
-Authentication, owner-scoped companion profiles, private conversation persistence, optional AI Gateway chat generation, and user-managed memories are implemented. AI replies remain inactive until `AI_GATEWAY_MODEL` is configured and gateway authentication is available. Image generation, full moderation workflows, export/delete controls and admin security tools are still in progress. Review the safety and privacy status before inviting real users.
+Authentication, owner-scoped companion profiles, private conversation persistence, optional AI Gateway chat generation, and user-managed memories are implemented. AI replies remain disabled by default. Enable them only after the safety moderation workflow is ready, then configure `AI_CHAT_ENABLED=true`, `AI_GATEWAY_MODEL`, and gateway authentication. Image generation, full moderation workflows, export/delete controls and admin security tools are still in progress. Review the safety and privacy status before inviting real users.
