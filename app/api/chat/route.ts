@@ -58,10 +58,11 @@ export async function POST(request: Request) {
 
   const model = process.env.AI_GATEWAY_MODEL;
   const hasGatewayAuth = Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
-  const chatEnabled = process.env.AI_CHAT_ENABLED === "true";\n  if (!chatEnabled || !model || !hasGatewayAuth) {
+  const chatEnabled = process.env.AI_CHAT_ENABLED === "true";
+  if (!chatEnabled || !model || !hasGatewayAuth) {
     return NextResponse.json({
       conversationId: activeConversationId, message: savedMessage, aiEnabled: false,
-      notice: "Your message is saved privately. AI replies are waiting for AI Gateway model configuration."
+      notice: "Your message is saved privately. AI replies are disabled until the model and safety settings are configured."
     }, { status: 201 });
   }
 
