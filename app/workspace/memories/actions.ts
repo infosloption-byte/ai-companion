@@ -70,3 +70,13 @@ export async function deleteMemory(formData: FormData) {
   if (error) redirect("/workspace/memories?error=delete");
   redirect("/workspace/memories?deleted=1");
 }
+
+export async function setMemoryPreference(formData: FormData) {
+  const enabled = formData.get("enabled") === "true";
+  const { supabase, user } = await currentUser();
+  const { error } = await supabase.from("profiles").update({
+    memory_enabled: enabled, updated_at: new Date().toISOString()
+  }).eq("id", user.id);
+  if (error) redirect("/workspace/memories?error=preference");
+  redirect("/workspace/memories");
+}
