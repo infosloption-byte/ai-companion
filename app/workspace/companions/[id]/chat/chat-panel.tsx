@@ -34,7 +34,7 @@ export default function ChatPanel({ companionId, companionName, initialConversat
       setError(result.error || "Something went wrong. Please try again.");
     } else {
       setConversationId(result.conversationId);
-      setMessages(current => [...current, result.message]);
+      setMessages(current => [...current, result.message, ...(result.assistantMessage ? [result.assistantMessage] : [])]);
       setNotice(result.notice || "Message saved.");
     }
     setSending(false);
