@@ -28,6 +28,13 @@ export async function POST(request: Request) {
     .select("id,name,personality,backstory").eq("id", companionId).eq("user_id", user.id).maybeSingle();
   if (!companion) return NextResponse.json({ error: "Companion not found." }, { status: 404 });
 
+  const { data: withinQuota, error: quotaError } = await supabase.rpc("consume_chat_quota", {
+    p_limit: 30,
+    p_window_seconds: 3600
+  });
+  if (quotaError) return NextResponse.json({ error: "Chat is temporarily unavailable. Please try again later." }, { status: 503 });
+  if (withinQuota !== true) return NextResponse.json({ error: "You've reached the current chat limit. Please try again later." }, { status: 429 });
+
   let activeConversationId = conversationId;
   if (activeConversationId) {
     const { data: conversation } = await supabase.from("conversations").select("id")
