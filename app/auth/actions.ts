@@ -24,3 +24,21 @@ export async function createCompanion(formData:FormData){
  const {data,error}=await supabase.from("companions").insert({user_id:user.id,name,personality,backstory,visual_description:visualDescription}).select("id").single();
  if(error||!data)redirect("/workspace/companions/new?error=save");redirect(`/workspace/companions/${data.id}`);
 }
+export async function updateCompanion(formData: FormData) {
+ const id=String(formData.get("id")||"");
+ const name=String(formData.get("name")||"").trim();
+ const personality=String(formData.get("personality")||"Warm & thoughtful").trim();
+ const backstory=String(formData.get("backstory")||"").trim();
+ const visualDescription=String(formData.get("visual_description")||"").trim();
+ if(!/^[0-9a-f-]{36}$/i.test(id)) redirect("/workspace");
+ if(name.length<1||name.length>48) redirect(`/workspace/companions/${id}/edit?error=name`);
+ if(backstory.length>2000||visualDescription.length>1000) redirect(`/workspace/companions/${id}/edit?error=length`);
+ const supabase=await createClient();
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user)redirect("/login");
+ const {data,error}=await supabase.from("companions").update({
+   name,personality,backstory,visual_description:visualDescription,updated_at:new Date().toISOString()
+ }).eq("id",id).eq("user_id",user.id).select("id").maybeSingle();
+ if(error||!data)redirect(`/workspace/companions/${id}/edit?error=save`);
+ redirect(`/workspace/companions/${id}`);
+}
