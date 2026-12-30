@@ -1,0 +1,30 @@
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import ChatPanel from "./chat-panel";
+
+type Props = { params: Promise<{ id: string }> };
+
+export default async function CompanionChatPage({ params }: Props) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: companion } = await supabase.from("companions").select("id,name").eq("id", id).eq("user_id", user.id).maybeSingle();
+  if (!companion) notFound();
+
+  const { data: conversation } = await supabase.from("conversations")
+    .select("id").eq("user_id", user.id).eq("companion_id", id)
+    .order("updated_at", { ascending: false }).limit(1).maybeSingle();
+
+  let messages: { id: string; role: "user" | "assistant"; content: string; created_at: string; moderation_status: string }[] = [];
+  if (conversation) {
+    const { data } = await supabase.from("messages")
+      .select("id,role,content,created_at,moderation_status")
+      .eq("conversation_id", conversation.id).eq("user_id", user.id)
+      .order("created_at", { ascending: true }).limit(100);
+    messages = (data || []) as typeof messages;
+  }
+
+  return <ChatPanel companionId={companion.id} companionName={companion.name} initialConversationId={conversation?.id || null} initialMessages={messages} />;
+}
