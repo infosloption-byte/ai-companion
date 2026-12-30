@@ -2,10 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ChatPanel from "./chat-panel";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ conversation?: string; new?: string }> };
 
-export default async function CompanionChatPage({ params }: Props) {
-  const { id } = await params;
+export default async function CompanionChatPage({ params, searchParams }: Props) {
+  const { id } = await params;\n  const query = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
