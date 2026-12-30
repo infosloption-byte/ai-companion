@@ -8,6 +8,7 @@ import { signOut } from "@/app/auth/actions";
 
 const items = [
   { href: "/workspace", label: "Home", icon: Compass, exact: true },
+  { href: "/workspace#companions", label: "Your companions", icon: Users },
   { href: "/workspace/conversations", label: "Our conversations", icon: MessageCircle },
   { href: "/workspace/companions/new", label: "Create companion", icon: Users },
   { href: "/workspace/memories", label: "Memories", icon: Brain },
@@ -19,7 +20,7 @@ export default function WorkspaceShell({ children, email }: { children: React.Re
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const active = (href: string, exact?: boolean) => exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+  const active = (href: string, exact?: boolean) => href.includes("#") ? pathname === href.split("#")[0] : exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
   const title = items.find(item => active(item.href, item.exact))?.label || (pathname.includes("/chat") ? "A moment together" : pathname.includes("/companions/") ? "Your companion" : pathname.includes("/memories/") ? "Edit memory" : "Your space");
   const initials = (email.split("@")[0] || "Y").slice(0, 1).toUpperCase();
 
