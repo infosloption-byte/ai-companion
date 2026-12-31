@@ -1,18 +1,45 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { generateImage } from "ai";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_AI_IMAGES_PER_24H = 5;
+const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
+
+type GeminiImageResponse = {
+  output_image?: { data?: string; mime_type?: string };
+  steps?: Array<{
+    type?: string;
+    content?: Array<{ type?: string; data?: string; mime_type?: string }>;
+  }>;
+};
 
 function isAllowedImage(bytes: Uint8Array, mime: string) {
   if (mime === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   if (mime === "image/png") return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
   if (mime === "image/webp") return bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
   return false;
+}
+
+function extractGeminiImage(payload: GeminiImageResponse) {
+  if (payload.output_image?.data) {
+    return {
+      data: payload.output_image.data,
+      mime: payload.output_image.mime_type || "image/png",
+    };
+  }
+
+  for (const step of payload.steps || []) {
+    if (step.type !== "model_output") continue;
+    for (const item of step.content || []) {
+      if (item.type === "image" && item.data) {
+        return { data: item.data, mime: item.mime_type || "image/png" };
+      }
+    }
+  }
+  return null;
 }
 
 export async function generateCompanionImage(formData: FormData) {
@@ -24,9 +51,9 @@ export async function generateCompanionImage(formData: FormData) {
   if (!idea) redirect(`/workspace/companions/${companionId}/studio?error=prompt`);
   if (process.env.IMAGE_GENERATION_ENABLED !== "true") redirect(`/workspace/companions/${companionId}/studio?error=disabled`);
 
-  const model = process.env.IMAGE_MODEL;
-  const hasGatewayAuth = Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
-  if (!model || !hasGatewayAuth) redirect(`/workspace/companions/${companionId}/studio?error=configuration`);
+  const apiKey = process.env.GEMINI_API_KEY;
+  const model = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image";
+  if (!apiKey) redirect(`/workspace/companions/${companionId}/studio?error=configuration`);
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -63,18 +90,44 @@ export async function generateCompanionImage(formData: FormData) {
   ].filter(Boolean).join("\n");
 
   try {
-    const result = await generateImage({ model, prompt });
-    const image = result.images?.[0];
-    if (!image?.uint8Array?.length) throw new Error("No image returned");
-    const mime = image.mediaType || "image/png";
-    if (!["image/jpeg", "image/png", "image/webp"].includes(mime) || !isAllowedImage(image.uint8Array, mime)) {
+    const response = await fetch(GEMINI_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        model,
+        input: prompt,
+        response_format: {
+          type: "image",
+          mime_type: "image/png",
+          aspect_ratio: "1:1",
+          image_size: "1K",
+        },
+      }),
+      signal: AbortSignal.timeout(120_000),
+      cache: "no-store",
+    });
+
+    if (!response.ok) throw new Error(`Gemini request failed: ${response.status}`);
+    const payload = await response.json() as GeminiImageResponse;
+    const generated = extractGeminiImage(payload);
+    if (!generated?.data) throw new Error("Gemini returned no image");
+
+    const mime = generated.mime.toLowerCase();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) {
       throw new Error("Unsupported generated image format");
+    }
+    const bytes = new Uint8Array(Buffer.from(generated.data, "base64"));
+    if (!bytes.length || bytes.length > MAX_BYTES || !isAllowedImage(bytes, mime)) {
+      throw new Error("Generated image failed validation");
     }
 
     const ext = mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "png";
     const path = `${user.id}/${companionId}/${randomUUID()}.${ext}`;
     const { error: uploadError } = await supabase.storage.from("companion-media")
-      .upload(path, image.uint8Array, { contentType: mime, cacheControl: "3600", upsert: false });
+      .upload(path, bytes, { contentType: mime, cacheControl: "3600", upsert: false });
     if (uploadError) throw new Error("Could not store generated image");
 
     const { error: recordError } = await supabase.from("generated_images").insert({
