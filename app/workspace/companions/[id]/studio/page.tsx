@@ -19,14 +19,14 @@ export default async function CompanionStudioPage({ params, searchParams }: Prop
   const signed = paths.length ? await supabase.storage.from("companion-media").createSignedUrls(paths, 3600) : { data: [] };
   const urls = new Map((signed.data || []).map((item) => [item.path, item.signedUrl]));
   const avatarUrl = companion.avatar_path ? urls.get(companion.avatar_path) : undefined;
-  const generationReady = process.env.IMAGE_GENERATION_ENABLED === "true" && Boolean(process.env.IMAGE_MODEL) && Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
+  const generationReady = process.env.IMAGE_GENERATION_ENABLED === "true" && Boolean(process.env.GEMINI_API_KEY);
 
   const errorMessages: Record<string, string> = {
     type: "Please upload a JPG, PNG or WebP image.",
     size: "Images must be 8 MB or smaller.",
     prompt: "Describe the scene or pose you want to create.",
     disabled: "AI image generation is currently switched off.",
-    configuration: "Image generation is not configured yet.",
+    configuration: "Gemini image generation is not configured yet.",
     email: "Please confirm your email before generating images.",
     age: "Age confirmation is required to use Kindred.",
     limit: "You have reached the limit of 5 AI images for this companion in 24 hours.",
@@ -69,7 +69,7 @@ export default async function CompanionStudioPage({ params, searchParams }: Prop
         <span className="rounded-full border border-white/10 px-3 py-1 text-[10px] text-[#a9a0b2]">Up to 5 images / 24h</span>
       </div>
       <p className="mt-2 max-w-2xl text-xs leading-6 text-[#918a9c]">Describe a moment, outfit, expression or setting. Kindred combines your idea with the companion&apos;s saved visual identity and personality.</p>
-      {!generationReady ? <div className="mt-5 rounded-xl border border-amber-300/15 bg-amber-300/[.05] p-4"><p className="text-xs font-semibold text-[#e7d2a5]">AI generation is not enabled yet</p><p className="mt-1 text-xs leading-5 text-[#aaa0ae]">The generator interface is ready, but a server-side image model and provider credentials must be configured before paid requests can run.</p></div> : <form action={generateCompanionImage} className="mt-5 grid gap-4">
+      {!generationReady ? <div className="mt-5 rounded-xl border border-amber-300/15 bg-amber-300/[.05] p-4"><p className="text-xs font-semibold text-[#e7d2a5]">AI generation is not enabled yet</p><p className="mt-1 text-xs leading-5 text-[#aaa0ae]">Connect your Gemini API key on the server to enable image generation. Your key is never sent to the browser.</p></div> : <form action={generateCompanionImage} className="mt-5 grid gap-4">
         <input type="hidden" name="companion_id" value={id}/>
         <div><label htmlFor="image-idea" className="mb-2 block text-xs font-medium">What should {companion.name} be doing?</label><textarea id="image-idea" name="image_idea" required maxLength={500} rows={3} placeholder="E.g. a relaxed outdoor portrait at golden hour, wearing a soft blue linen shirt..." className="field min-h-24 w-full resize-y text-sm"/></div>
         <div><label htmlFor="image-style" className="mb-2 block text-xs font-medium">Visual style</label><select id="image-style" name="image_style" className="field w-full text-sm"><option value="photorealistic">Photorealistic</option><option value="cinematic">Cinematic portrait</option><option value="illustration">Digital illustration</option></select></div>
