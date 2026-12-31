@@ -76,7 +76,12 @@ export default async function SettingsPage({ searchParams }: Props) {
     <section className="mt-5 rounded-2xl border border-white/[.07] bg-white/[.025] p-5 sm:p-6">
       <h2 className="text-sm font-semibold">Account information</h2>
       <dl className="mt-4 grid gap-4 text-xs sm:grid-cols-2"><div><dt className="text-[#817b8b]">Account email</dt><dd className="mt-1 break-all text-[#ded8e5]">{user.email}</dd></div><div><dt className="text-[#817b8b]">Member since</dt><dd className="mt-1 text-[#ded8e5]">{new Date(user.created_at).toLocaleDateString()}</dd></div><div><dt className="text-[#817b8b]">Email verification</dt><dd className="mt-1 text-[#ded8e5]">{user.email_confirmed_at ? "Verified" : "Not verified"}</dd></div></dl>
-      <p className="mt-5 border-t border-white/[.07] pt-4 text-[11px] leading-5 text-[#817b8b]">Account deletion and downloadable data exports are not yet available. We will add these with a verified deletion and export workflow so private records and stored media are handled safely.</p>
+      <div className="mt-5 border-t border-white/[.07] pt-4">
+        <h3 className="text-xs font-semibold text-[#ded8e5]">Download your data</h3>
+        <p className="mt-2 max-w-2xl text-[11px] leading-5 text-[#817b8b]">Download a private JSON copy of your profile, companions, conversations, messages, memories, image records and safety reports. Private media files themselves are not embedded in this export.</p>
+        <Link href="/api/account/export" className="btn-quiet mt-3 inline-flex items-center gap-2 text-xs">Download account data <span aria-hidden="true">↓</span></Link>
+      </div>
+      <p className="mt-5 border-t border-white/[.07] pt-4 text-[11px] leading-5 text-[#817b8b]">Account deletion is not yet available. It will be added with a verified deletion workflow that safely removes private records and stored media.</p>
     </section>
   </main>;
 }
