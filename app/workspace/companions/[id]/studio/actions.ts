@@ -98,19 +98,26 @@ export async function generateCompanionImage(formData: FormData) {
       },
       body: JSON.stringify({
         model,
-        input: prompt,
-        response_format: {
+        input: [{ type: "text", text: prompt }],
+        response_format: [{
           type: "image",
           mime_type: "image/png",
           aspect_ratio: "1:1",
           image_size: "1K",
-        },
+        }],
       }),
       signal: AbortSignal.timeout(120_000),
       cache: "no-store",
     });
 
-    if (!response.ok) throw new Error(`Gemini request failed: ${response.status}`);
+    if (!response.ok) {
+      const details = await response.text();
+      console.error("[companion-image] Gemini API rejected the request", {
+        status: response.status,
+        details: details.slice(0, 1200),
+      });
+      throw new Error(`Gemini API error (${response.status})`);
+    }
     const payload = await response.json() as GeminiImageResponse;
     const generated = extractGeminiImage(payload);
     if (!generated?.data) throw new Error("Gemini returned no image");
@@ -128,7 +135,14 @@ export async function generateCompanionImage(formData: FormData) {
     const path = `${user.id}/${companionId}/${randomUUID()}.${ext}`;
     const { error: uploadError } = await supabase.storage.from("companion-media")
       .upload(path, bytes, { contentType: mime, cacheControl: "3600", upsert: false });
-    if (uploadError) throw new Error("Could not store generated image");
+    if (uploadError) {
+      console.error("[companion-image] Supabase Storage upload failed", {
+        statusCode: uploadError.statusCode,
+        error: uploadError.error,
+        message: uploadError.message,
+      });
+      throw new Error("Could not store generated image");
+    }
 
     const { error: recordError } = await supabase.from("generated_images").insert({
       user_id: user.id,
@@ -139,6 +153,10 @@ export async function generateCompanionImage(formData: FormData) {
     });
     if (recordError) {
       await supabase.storage.from("companion-media").remove([path]);
+      console.error("[companion-image] Database record insert failed", {
+        code: recordError.code,
+        message: recordError.message,
+      });
       throw new Error("Could not save generated image record");
     }
 
@@ -146,7 +164,10 @@ export async function generateCompanionImage(formData: FormData) {
       await supabase.from("companions").update({ avatar_path: path })
         .eq("id", companionId).eq("user_id", user.id);
     }
-  } catch {
+  } catch (error) {
+    console.error("[companion-image] Generation or save failed", {
+      message: error instanceof Error ? error.message : "Unknown error",
+    });
     redirect(`/workspace/companions/${companionId}/studio?error=generation`);
   }
 
