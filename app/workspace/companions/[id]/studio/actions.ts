@@ -89,7 +89,9 @@ export async function generateCompanionImage(formData: FormData) {
     "This is a fictional character, not a real person."
   ].filter(Boolean).join("\n");
 
+  let failureCode = "generation";
   try {
+    failureCode = "gemini";
     const response = await fetch(GEMINI_ENDPOINT, {
       method: "POST",
       headers: {
@@ -110,8 +112,10 @@ export async function generateCompanionImage(formData: FormData) {
         status: response.status,
         details: details.slice(0, 1200),
       });
+      failureCode = response.status === 401 || response.status === 403 ? "gemini_key" : response.status === 429 ? "gemini_quota" : response.status >= 500 ? "gemini_unavailable" : "gemini_request";
       throw new Error(`Gemini API error (${response.status})`);
     }
+    failureCode = "image_response";
     const payload = await response.json() as GeminiImageResponse;
     const generated = extractGeminiImage(payload);
     if (!generated?.data) throw new Error("Gemini returned no image");
@@ -121,12 +125,17 @@ export async function generateCompanionImage(formData: FormData) {
       throw new Error("Unsupported generated image format");
     }
     const bytes = new Uint8Array(Buffer.from(generated.data, "base64"));
-    if (!bytes.length || bytes.length > MAX_BYTES || !isAllowedImage(bytes, mime)) {
+    if (!bytes.length || !isAllowedImage(bytes, mime)) {
       throw new Error("Generated image failed validation");
+    }
+    if (bytes.length > MAX_BYTES) {
+      failureCode = "image_too_large";
+      throw new Error("Generated image exceeds the 8 MB storage limit");
     }
 
     const ext = mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "png";
     const path = `${user.id}/${companionId}/${randomUUID()}.${ext}`;
+    failureCode = "storage";
     const { error: uploadError } = await supabase.storage.from("companion-media")
       .upload(path, bytes, { contentType: mime, cacheControl: "3600", upsert: false });
     if (uploadError) {
@@ -136,6 +145,7 @@ export async function generateCompanionImage(formData: FormData) {
       throw new Error("Could not store generated image");
     }
 
+    failureCode = "database";
     const { error: recordError } = await supabase.from("generated_images").insert({
       user_id: user.id,
       companion_id: companionId,
@@ -160,7 +170,7 @@ export async function generateCompanionImage(formData: FormData) {
     console.error("[companion-image] Generation or save failed", {
       message: error instanceof Error ? error.message : "Unknown error",
     });
-    redirect(`/workspace/companions/${companionId}/studio?error=generation`);
+    redirect(`/workspace/companions/${companionId}/studio?error=${failureCode}`);
   }
 
   redirect(`/workspace/companions/${companionId}/studio?status=generated`);
