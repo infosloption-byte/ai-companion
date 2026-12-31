@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Heart, Compass, MessageCircle, Brain, ShieldCheck, Plus, Menu, X, LogOut, Users, PanelLeftClose, PanelLeftOpen, MoreHorizontal, UserRound } from "lucide-react";
+import { Heart, Compass, MessageCircle, Brain, ShieldCheck, Plus, Menu, X, LogOut, Users, PanelLeftClose, PanelLeftOpen, MoreHorizontal, UserRound, Settings } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
 
 const items = [
@@ -12,6 +12,7 @@ const items = [
   { href: "/workspace/conversations", label: "Our conversations", icon: MessageCircle },
   { href: "/workspace/companions/new", label: "Create companion", icon: Users },
   { href: "/workspace/memories", label: "Memories", icon: Brain },
+  { href: "/workspace/settings", label: "Settings", icon: Settings },
   { href: "/workspace/safety/report", label: "Safety & support", icon: ShieldCheck }
 ];
 
@@ -42,6 +43,7 @@ export default function WorkspaceShell({ children, email }: { children: React.Re
   const accountMenu = (floating = false) => <div className={`z-[100] w-[240px] rounded-2xl border border-white/10 bg-[#201b29] p-2 shadow-[0_18px_60px_rgba(0,0,0,.65)] ${floating ? "fixed bottom-5 left-[88px]" : "absolute bottom-12 right-0"}`}>
     <div className="border-b border-white/[.07] px-3 py-2.5"><p className="text-xs font-semibold">Your account</p><p className="mt-1 truncate text-[10px] text-[#9991a3]">{email}</p></div>
     <Link onClick={() => setAccountOpen(false)} href="/workspace" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-[#d5cfdd] hover:bg-white/[.06]"><UserRound size={15}/> Account overview</Link>
+    <Link onClick={() => setAccountOpen(false)} href="/workspace/settings" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-[#d5cfdd] hover:bg-white/[.06]"><Settings size={15}/> Settings</Link>
     <Link onClick={() => setAccountOpen(false)} href="/workspace/memories" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-[#d5cfdd] hover:bg-white/[.06]"><Brain size={15}/> Privacy & memories</Link>
     <Link onClick={() => setAccountOpen(false)} href="/workspace/safety/report" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-[#d5cfdd] hover:bg-white/[.06]"><ShieldCheck size={15}/> Safety & support</Link>
     <form action={signOut}><button className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-[#e4b6c7] hover:bg-white/[.06]"><LogOut size={15}/> Sign out</button></form>
