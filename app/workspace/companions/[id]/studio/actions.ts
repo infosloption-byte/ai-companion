@@ -131,8 +131,6 @@ export async function generateCompanionImage(formData: FormData) {
       .upload(path, bytes, { contentType: mime, cacheControl: "3600", upsert: false });
     if (uploadError) {
       console.error("[companion-image] Supabase Storage upload failed", {
-        statusCode: uploadError.statusCode,
-        error: uploadError.error,
         message: uploadError.message,
       });
       throw new Error("Could not store generated image");
