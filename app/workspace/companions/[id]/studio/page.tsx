@@ -30,7 +30,15 @@ export default async function CompanionStudioPage({ params, searchParams }: Prop
     email: "Please confirm your email before generating images.",
     age: "Age confirmation is required to use Kindred.",
     limit: "You have reached the limit of 5 AI images for this companion in 24 hours.",
-    generation: "The image could not be generated or saved. Please try again later.",
+    generation: "The image process failed unexpectedly. Please try again later.",
+    gemini_key: "Gemini rejected the API key. Check that the production GEMINI_API_KEY is valid and the Generative Language API is enabled for that key.",
+    gemini_quota: "Gemini reported a quota or rate limit. Check your Google AI plan, billing and model limits before trying again.",
+    gemini_unavailable: "Gemini is temporarily unavailable. Please wait before trying again.",
+    gemini_request: "Gemini rejected the image request. Check the model configuration and request settings.",
+    image_response: "Gemini accepted the request but did not return a supported image. No gallery image was saved.",
+    image_too_large: "Gemini generated an image larger than Kindred’s 8 MB limit. Try a simpler prompt or lower image size.",
+    storage: "Gemini generated the image, but Kindred could not upload it to private storage. Check the companion-media bucket and its policies.",
+    database: "The image uploaded, but Kindred could not save its gallery record. The temporary upload was cleaned up; please contact support if this continues.",
     upload: "The image could not be uploaded. Please try again.",
     action: "We couldn’t complete that image action. Please try again."
   };
