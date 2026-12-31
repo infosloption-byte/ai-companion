@@ -20,7 +20,7 @@ export default function WorkspaceShell({ children, email }: { children: React.Re
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const active = (href: string, exact?: boolean) => href.includes("#") ? pathname === href.split("#")[0] : exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+  const active = (href: string, exact?: boolean) => href.includes("#") ? false : exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
   const title = items.find(item => active(item.href, item.exact))?.label || (pathname.includes("/chat") ? "A moment together" : pathname.includes("/companions/") ? "Your companion" : pathname.includes("/memories/") ? "Edit memory" : "Your space");
   const initials = (email.split("@")[0] || "Y").slice(0, 1).toUpperCase();
 
