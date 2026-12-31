@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { uploadCompanionImage, setCompanionAvatar, deleteCompanionImage } from "./actions";
+import { generateCompanionImage, uploadCompanionImage, setCompanionAvatar, deleteCompanionImage } from "./actions";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ status?: string; error?: string }> };
 
@@ -19,16 +19,32 @@ export default async function CompanionStudioPage({ params, searchParams }: Prop
   const signed = paths.length ? await supabase.storage.from("companion-media").createSignedUrls(paths, 3600) : { data: [] };
   const urls = new Map((signed.data || []).map((item) => [item.path, item.signedUrl]));
   const avatarUrl = companion.avatar_path ? urls.get(companion.avatar_path) : undefined;
+  const generationReady = process.env.IMAGE_GENERATION_ENABLED === "true" && Boolean(process.env.IMAGE_MODEL) && Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
+
+  const errorMessages: Record<string, string> = {
+    type: "Please upload a JPG, PNG or WebP image.",
+    size: "Images must be 8 MB or smaller.",
+    prompt: "Describe the scene or pose you want to create.",
+    disabled: "AI image generation is currently switched off.",
+    configuration: "Image generation is not configured yet.",
+    email: "Please confirm your email before generating images.",
+    age: "Age confirmation is required to use Kindred.",
+    limit: "You have reached the limit of 5 AI images for this companion in 24 hours.",
+    generation: "The image could not be generated or saved. Please try again later.",
+    upload: "The image could not be uploaded. Please try again.",
+    action: "We couldn’t complete that image action. Please try again."
+  };
 
   return <main className="mx-auto min-h-screen max-w-5xl px-5 py-10 sm:px-8">
     <Link href={`/workspace/companions/${id}`} className="text-xs text-[#cdb4df] hover:text-white">← Back to companion</Link>
     <section className="mt-8">
       <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c3a8d6]">COMPANION STUDIO</p>
       <h1 className="display mt-3 text-4xl font-bold">{companion.name}&apos;s Photo Studio</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-6 text-[#9791a2]">Keep your companion&apos;s visual references and profile image together in a private gallery. Image generation will be added when a provider and usage budget are approved.</p>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-[#9791a2]">Create new portraits and scenes for your companion, then keep every result in a private gallery. The companion&apos;s visual description is used to guide each generation.</p>
     </section>
-    {query.error && <p role="alert" className="mt-6 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-200">{query.error === "type" ? "Please upload a JPG, PNG or WebP image." : query.error === "size" ? "Images must be 8 MB or smaller." : "We couldn’t complete that image action. Please try again."}</p>}
+    {query.error && <p role="alert" className="mt-6 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-xs text-red-200">{errorMessages[query.error] || errorMessages.action}</p>}
     {query.status === "uploaded" && <p role="status" className="mt-6 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs text-emerald-200">Your image was uploaded to your private gallery.</p>}
+    {query.status === "generated" && <p role="status" className="mt-6 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs text-emerald-200">Your AI-generated image is saved in the private gallery.</p>}
     {query.status === "avatar" && <p role="status" className="mt-6 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs text-emerald-200">Companion profile image updated.</p>}
     {query.status === "deleted" && <p role="status" className="mt-6 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-xs text-emerald-200">Image removed from your gallery.</p>}
 
@@ -38,18 +54,32 @@ export default async function CompanionStudioPage({ params, searchParams }: Prop
       </div>
       <div className="flex flex-col justify-center">
         <h2 className="display text-xl font-bold">Profile image</h2>
-        <p className="mt-2 max-w-xl text-xs leading-6 text-[#918a9c]">Upload a visual reference or portrait to use as this companion&apos;s profile image. Files are stored privately and only accessible to your account.</p>
+        <p className="mt-2 max-w-xl text-xs leading-6 text-[#918a9c]">Choose any gallery image as the companion&apos;s profile image. Files are stored privately and only accessible to your account.</p>
         <form action={uploadCompanionImage} encType="multipart/form-data" className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
           <input type="hidden" name="companion_id" value={id}/>
-          <div className="min-w-0 flex-1"><label htmlFor="companion-image" className="mb-2 block text-xs font-medium">Choose image (JPG, PNG or WebP · max 8 MB)</label><input id="companion-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required className="field text-xs"/></div>
+          <div className="min-w-0 flex-1"><label htmlFor="companion-image" className="mb-2 block text-xs font-medium">Upload reference (JPG, PNG or WebP · max 8 MB)</label><input id="companion-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required className="field text-xs"/></div>
           <button className="btn-primary shrink-0 text-xs">Upload image</button>
         </form>
       </div>
     </section>
 
+    <section className="card mt-6 p-5 sm:p-7">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#c3a8d6]">AI IMAGE GENERATOR</p><h2 className="display mt-2 text-2xl font-bold">Create a new image</h2></div>
+        <span className="rounded-full border border-white/10 px-3 py-1 text-[10px] text-[#a9a0b2]">Up to 5 images / 24h</span>
+      </div>
+      <p className="mt-2 max-w-2xl text-xs leading-6 text-[#918a9c]">Describe a moment, outfit, expression or setting. Kindred combines your idea with the companion&apos;s saved visual identity and personality.</p>
+      {!generationReady ? <div className="mt-5 rounded-xl border border-amber-300/15 bg-amber-300/[.05] p-4"><p className="text-xs font-semibold text-[#e7d2a5]">AI generation is not enabled yet</p><p className="mt-1 text-xs leading-5 text-[#aaa0ae]">The generator interface is ready, but a server-side image model and provider credentials must be configured before paid requests can run.</p></div> : <form action={generateCompanionImage} className="mt-5 grid gap-4">
+        <input type="hidden" name="companion_id" value={id}/>
+        <div><label htmlFor="image-idea" className="mb-2 block text-xs font-medium">What should {companion.name} be doing?</label><textarea id="image-idea" name="image_idea" required maxLength={500} rows={3} placeholder="E.g. a relaxed outdoor portrait at golden hour, wearing a soft blue linen shirt..." className="field min-h-24 w-full resize-y text-sm"/></div>
+        <div><label htmlFor="image-style" className="mb-2 block text-xs font-medium">Visual style</label><select id="image-style" name="image_style" className="field w-full text-sm"><option value="photorealistic">Photorealistic</option><option value="cinematic">Cinematic portrait</option><option value="illustration">Digital illustration</option></select></div>
+        <button className="btn-primary w-full text-xs sm:w-auto sm:justify-self-start">Generate image</button>
+      </form>}
+    </section>
+
     <section className="mt-9">
-      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="display text-2xl font-bold">Private image gallery</h2><p className="mt-2 text-xs text-[#918a9c]">Images uploaded for {companion.name}.</p></div><span className="text-xs text-[#817b8b]">{images?.length || 0} images</span></div>
-      {!images?.length ? <div className="card mt-5 p-10 text-center"><p className="text-sm font-semibold">Your gallery is ready</p><p className="mt-2 text-xs text-[#918a9c]">Upload the first companion image to start building a visual collection.</p></div> : <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{images.map((image) => {
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="display text-2xl font-bold">Private image gallery</h2><p className="mt-2 text-xs text-[#918a9c]">Generated and uploaded images for {companion.name}.</p></div><span className="text-xs text-[#817b8b]">{images?.length || 0} images</span></div>
+      {!images?.length ? <div className="card mt-5 p-10 text-center"><p className="text-sm font-semibold">Your gallery is ready</p><p className="mt-2 text-xs text-[#918a9c]">Generate or upload your first companion image to start building a visual collection.</p></div> : <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{images.map((image) => {
         const url = image.storage_path ? urls.get(image.storage_path) : undefined;
         return <article key={image.id} className="overflow-hidden rounded-2xl border border-white/[.08] bg-white/[.025]">
           <div className="relative aspect-square bg-white/[.04]">{url ? <Image src={url} alt={image.prompt || "Companion image"} fill unoptimized className="object-cover"/> : <div className="grid h-full place-items-center text-xs text-[#817b8b]">Image unavailable</div>}</div>
