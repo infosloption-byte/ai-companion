@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Heart, Compass, MessageCircle, Brain, ShieldCheck, Plus, Menu, X, LogOut, Users, PanelLeftClose, PanelLeftOpen, MoreHorizontal, UserRound } from "lucide-react";
 import { signOut } from "@/app/auth/actions";
 
@@ -20,7 +20,16 @@ export default function WorkspaceShell({ children, email }: { children: React.Re
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const active = (href: string, exact?: boolean) => href.includes("#") ? false : exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
+  const [currentHash, setCurrentHash] = useState("");
+  useEffect(() => {
+    const syncHash = () => setCurrentHash(window.location.hash);
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, [pathname]);
+  const active = (href: string, exact?: boolean) => href.includes("#")
+    ? pathname === href.split("#")[0] && currentHash === href.slice(href.indexOf("#"))
+    : exact ? pathname === href && !(pathname === "/workspace" && currentHash === "#companions") : pathname === href || pathname.startsWith(href + "/");
   const title = items.find(item => active(item.href, item.exact))?.label || (pathname.includes("/chat") ? "A moment together" : pathname.includes("/companions/") ? "Your companion" : pathname.includes("/memories/") ? "Edit memory" : "Your space");
   const initials = (email.split("@")[0] || "Y").slice(0, 1).toUpperCase();
 
