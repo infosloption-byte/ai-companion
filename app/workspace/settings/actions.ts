@@ -42,6 +42,34 @@ export async function updatePassword(formData: FormData) {
   redirect("/workspace/settings?saved=password");
 }
 
+export async function updateEmail(formData: FormData) {
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const parsed = z.string().email().max(254).safeParse(email);
+  if (!parsed.success) redirect("/workspace/settings?error=email");
+
+  const { supabase, user } = await requireUser();
+  if (email === (user.email || "").toLowerCase()) redirect("/workspace/settings?error=email-same");
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!siteUrl) redirect("/workspace/settings?error=email");
+
+  const callbackUrl = new URL("/auth/callback", siteUrl);
+  callbackUrl.searchParams.set("next", "/workspace/settings?email=confirmed");
+  const { error } = await supabase.auth.updateUser(
+    { email },
+    { emailRedirectTo: callbackUrl.toString() }
+  );
+  if (error) redirect("/workspace/settings?error=email");
+  redirect("/workspace/settings?email=sent");
+}
+
+export async function signOutOtherSessions() {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  if (error) redirect("/workspace/settings?error=sessions");
+  redirect("/workspace/settings?saved=sessions");
+}
+
 export async function updateMemorySetting(formData: FormData) {
   const enabled = formData.get("enabled") === "true";
   const { supabase, user } = await requireUser();
