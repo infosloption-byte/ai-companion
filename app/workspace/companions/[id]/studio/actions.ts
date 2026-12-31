@@ -1,12 +1,15 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_AI_IMAGES_PER_24H = 5;
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
+const MUSE_ENDPOINT = "https://api.meta.ai/v1/images/generations";
+type ImageProvider = "gemini" | "muse" | "custom";
+type StandardImageResponse = { data?: Array<{ b64_json?: string; mime_type?: string }> };
 
 type GeminiImageResponse = {
   output_image?: { data?: string; mime_type?: string };
@@ -21,6 +24,11 @@ function isAllowedImage(bytes: Uint8Array, mime: string) {
   if (mime === "image/png") return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
   if (mime === "image/webp") return bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
   return false;
+}
+
+function extractStandardImage(payload: StandardImageResponse) {
+  const image = payload.data?.find((item) => item.b64_json);
+  return image?.b64_json ? { data: image.b64_json, mime: image.mime_type || "image/png" } : null;
 }
 
 function extractGeminiImage(payload: GeminiImageResponse) {
@@ -51,9 +59,12 @@ export async function generateCompanionImage(formData: FormData) {
   if (!idea) redirect(`/workspace/companions/${companionId}/studio?error=prompt`);
   if (process.env.IMAGE_GENERATION_ENABLED !== "true") redirect(`/workspace/companions/${companionId}/studio?error=disabled`);
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image";
-  if (!apiKey) redirect(`/workspace/companions/${companionId}/studio?error=configuration`);
+  const provider = (process.env.IMAGE_GENERATION_PROVIDER || "gemini").toLowerCase() as ImageProvider;
+  if (!["gemini", "muse", "custom"].includes(provider)) redirect(`/workspace/companions/${companionId}/studio?error=configuration`);
+  const apiKey = provider === "gemini" ? process.env.GEMINI_API_KEY : provider === "muse" ? process.env.META_MODEL_API_KEY : process.env.IMAGE_GENERATION_API_KEY;
+  const model = provider === "gemini" ? process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image" : provider === "muse" ? process.env.MUSE_IMAGE_MODEL || "muse-image-2.0" : process.env.IMAGE_GENERATION_MODEL;
+  const endpoint = provider === "muse" ? MUSE_ENDPOINT : provider === "custom" ? process.env.IMAGE_GENERATION_API_BASE_URL : GEMINI_ENDPOINT;
+  if (!apiKey || !model || !endpoint) redirect(`/workspace/companions/${companionId}/studio?error=configuration`);
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -91,34 +102,49 @@ export async function generateCompanionImage(formData: FormData) {
 
   let failureCode = "generation";
   try {
-    failureCode = "gemini";
-    const response = await fetch(GEMINI_ENDPOINT, {
+    const isGemini = provider === "gemini";
+    failureCode = isGemini ? "gemini" : provider === "muse" ? "muse" : "custom";
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    };
+    if (isGemini) {
+      delete headers.Authorization;
+      headers["x-goog-api-key"] = apiKey;
+    }
+    const requestBody = isGemini
+      ? { model, input: [{ type: "text", text: prompt }] }
+      : {
+          model,
+          prompt,
+          n: 1,
+          output_format: "png",
+          response_format: "b64_json",
+          safety_identifier: createHash("sha256").update(user.id).digest("hex"),
+        };
+    const response = await fetch(endpoint, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        model,
-        input: [{ type: "text", text: prompt }],
-      }),
+      headers,
+      body: JSON.stringify(requestBody),
       signal: AbortSignal.timeout(120_000),
       cache: "no-store",
     });
 
     if (!response.ok) {
       const details = await response.text();
-      console.error("[companion-image] Gemini API rejected the request", {
+      console.error(`[companion-image] ${provider} API rejected the request`, {
         status: response.status,
         details: details.slice(0, 1200),
       });
-      failureCode = response.status === 401 || response.status === 403 ? "gemini_key" : response.status === 429 ? "gemini_quota" : response.status >= 500 ? "gemini_unavailable" : "gemini_request";
-      throw new Error(`Gemini API error (${response.status})`);
+      failureCode = response.status === 401 || response.status === 403 ? `${provider}_key` : response.status === 429 ? `${provider}_quota` : response.status >= 500 ? `${provider}_unavailable` : `${provider}_request`;
+      throw new Error(`${provider} API error (${response.status})`);
     }
     failureCode = "image_response";
-    const payload = await response.json() as GeminiImageResponse;
-    const generated = extractGeminiImage(payload);
-    if (!generated?.data) throw new Error("Gemini returned no image");
+    const payload = await response.json();
+    const generated = isGemini
+      ? extractGeminiImage(payload as GeminiImageResponse)
+      : extractStandardImage(payload as StandardImageResponse);
+    if (!generated?.data) throw new Error(`${provider} returned no base64 image`);
 
     const mime = generated.mime.toLowerCase();
     if (!["image/jpeg", "image/png", "image/webp"].includes(mime)) {
