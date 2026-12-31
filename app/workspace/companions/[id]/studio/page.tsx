@@ -19,25 +19,35 @@ export default async function CompanionStudioPage({ params, searchParams }: Prop
   const signed = paths.length ? await supabase.storage.from("companion-media").createSignedUrls(paths, 3600) : { data: [] };
   const urls = new Map((signed.data || []).map((item) => [item.path, item.signedUrl]));
   const avatarUrl = companion.avatar_path ? urls.get(companion.avatar_path) : undefined;
-  const generationReady = process.env.IMAGE_GENERATION_ENABLED === "true" && Boolean(process.env.GEMINI_API_KEY);
+  const provider = (process.env.IMAGE_GENERATION_PROVIDER || "gemini").toLowerCase();
+  const providerKey = provider === "gemini" ? process.env.GEMINI_API_KEY : provider === "muse" ? process.env.META_MODEL_API_KEY : process.env.IMAGE_GENERATION_API_KEY;
+  const generationReady = process.env.IMAGE_GENERATION_ENABLED === "true" && Boolean(providerKey) && (provider !== "custom" || Boolean(process.env.IMAGE_GENERATION_API_BASE_URL));
 
   const errorMessages: Record<string, string> = {
     type: "Please upload a JPG, PNG or WebP image.",
     size: "Images must be 8 MB or smaller.",
     prompt: "Describe the scene or pose you want to create.",
     disabled: "AI image generation is currently switched off.",
-    configuration: "Gemini image generation is not configured yet.",
+    configuration: "The selected image-generation provider is not configured. Check its server-side API key, model and endpoint settings.",
     email: "Please confirm your email before generating images.",
     age: "Age confirmation is required to use Kindred.",
     limit: "You have reached the limit of 5 AI images for this companion in 24 hours.",
     generation: "The image process failed unexpectedly. Please try again later.",
-    gemini_key: "Gemini rejected the API key. Check that the production GEMINI_API_KEY is valid and the Generative Language API is enabled for that key.",
+    gemini_key: "Gemini rejected the API key. Check the GEMINI_API_KEY and Google AI billing or model access.",
+    muse_key: "Muse rejected the API key. Check the META_MODEL_API_KEY in your server environment.",
+    muse_quota: "Muse reported a quota or rate limit. Check your Meta Model API usage and billing.",
+    muse_unavailable: "Muse is temporarily unavailable. Please wait before trying again.",
+    muse_request: "Muse rejected the image request. Check the selected model and request settings.",
+    custom_key: "The configured image API rejected its key. Check IMAGE_GENERATION_API_KEY.",
+    custom_quota: "The configured image API reported a quota or rate limit.",
+    custom_unavailable: "The configured image API is temporarily unavailable.",
+    custom_request: "The configured image API rejected the request. Check its endpoint, model and API compatibility.",
     gemini_quota: "Gemini reported a quota or rate limit. Check your Google AI plan, billing and model limits before trying again.",
     gemini_unavailable: "Gemini is temporarily unavailable. Please wait before trying again.",
     gemini_request: "Gemini rejected the image request. Check the model configuration and request settings.",
-    image_response: "Gemini accepted the request but did not return a supported image. No gallery image was saved.",
-    image_too_large: "Gemini generated an image larger than Kindred’s 8 MB limit. Try a simpler prompt or lower image size.",
-    storage: "Gemini generated the image, but Kindred could not upload it to private storage. Check the companion-media bucket and its policies.",
+    image_response: "The selected image provider did not return a supported base64 image. No gallery image was saved.",
+    image_too_large: "The generated image is larger than Kindred’s 8 MB limit. Try a simpler prompt or lower image size.",
+    storage: "The provider generated the image, but Kindred could not upload it to private storage. Check the companion-media bucket and its policies.",
     database: "The image uploaded, but Kindred could not save its gallery record. The temporary upload was cleaned up; please contact support if this continues.",
     upload: "The image could not be uploaded. Please try again.",
     action: "We couldn’t complete that image action. Please try again."
@@ -73,11 +83,11 @@ export default async function CompanionStudioPage({ params, searchParams }: Prop
 
     <section className="card mt-6 p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#c3a8d6]">AI IMAGE GENERATOR</p><h2 className="display mt-2 text-2xl font-bold">Create a new image</h2></div>
+        <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#c3a8d6]">AI IMAGE GENERATOR</p><h2 className="display mt-2 text-2xl font-bold">Create a new image</h2><p className="mt-1 text-[10px] text-[#a99ab7]">Provider: {provider === "muse" ? "Meta Muse" : provider === "custom" ? "Custom API" : "Google Gemini"}</p></div>
         <span className="rounded-full border border-white/10 px-3 py-1 text-[10px] text-[#a9a0b2]">Up to 5 images / 24h</span>
       </div>
       <p className="mt-2 max-w-2xl text-xs leading-6 text-[#918a9c]">Describe a moment, outfit, expression or setting. Kindred combines your idea with the companion&apos;s saved visual identity and personality.</p>
-      {!generationReady ? <div className="mt-5 rounded-xl border border-amber-300/15 bg-amber-300/[.05] p-4"><p className="text-xs font-semibold text-[#e7d2a5]">AI generation is not enabled yet</p><p className="mt-1 text-xs leading-5 text-[#aaa0ae]">Connect your Gemini API key on the server to enable image generation. Your key is never sent to the browser.</p></div> : <form action={generateCompanionImage} className="mt-5 grid gap-4">
+      {!generationReady ? <div className="mt-5 rounded-xl border border-amber-300/15 bg-amber-300/[.05] p-4"><p className="text-xs font-semibold text-[#e7d2a5]">AI generation is not enabled yet</p><p className="mt-1 text-xs leading-5 text-[#aaa0ae]">Configure the selected image provider and its server-side API key to enable image generation. API keys are never sent to the browser.</p></div> : <form action={generateCompanionImage} className="mt-5 grid gap-4">
         <input type="hidden" name="companion_id" value={id}/>
         <div><label htmlFor="image-idea" className="mb-2 block text-xs font-medium">What should {companion.name} be doing?</label><textarea id="image-idea" name="image_idea" required maxLength={500} rows={3} placeholder="E.g. a relaxed outdoor portrait at golden hour, wearing a soft blue linen shirt..." className="field min-h-24 w-full resize-y text-sm"/></div>
         <div><label htmlFor="image-style" className="mb-2 block text-xs font-medium">Visual style</label><select id="image-style" name="image_style" className="field w-full text-sm"><option value="photorealistic">Photorealistic</option><option value="cinematic">Cinematic portrait</option><option value="illustration">Digital illustration</option></select></div>
