@@ -99,12 +99,6 @@ export async function generateCompanionImage(formData: FormData) {
       body: JSON.stringify({
         model,
         input: [{ type: "text", text: prompt }],
-        response_format: [{
-          type: "image",
-          mime_type: "image/png",
-          aspect_ratio: "1:1",
-          image_size: "1K",
-        }],
       }),
       signal: AbortSignal.timeout(120_000),
       cache: "no-store",
