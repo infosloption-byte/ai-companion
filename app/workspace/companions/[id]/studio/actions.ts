@@ -134,7 +134,7 @@ export async function generateCompanionImage(formData: FormData) {
         status: response.status,
         details: details.slice(0, 1200),
       });
-      failureCode = response.status === 401 || response.status === 403 ? `${provider}_key` : response.status === 429 ? `${provider}_quota` : response.status >= 500 ? `${provider}_unavailable` : `${provider}_request`;
+      failureCode = response.status === 401 || response.status === 403 ? `${provider}_key` : response.status === 402 ? `${provider}_billing` : response.status === 429 ? `${provider}_quota` : response.status >= 500 ? `${provider}_unavailable` : `${provider}_request`;
       throw new Error(`${provider} API error (${response.status})`);
     }
     failureCode = "image_response";
