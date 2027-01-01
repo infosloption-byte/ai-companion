@@ -35,6 +35,7 @@ export default async function CompanionStudioPage({ params, searchParams }: Prop
     generation: "The image process failed unexpectedly. Please try again later.",
     gemini_key: "Gemini rejected the API key. Check the GEMINI_API_KEY and Google AI billing or model access.",
     muse_key: "Muse rejected the API key. Check the META_MODEL_API_KEY in your server environment.",
+    muse_billing: "Meta Muse billing is not enabled for this team or has a billing issue. Resolve billing verification in Meta Model API settings, then try again.",
     muse_quota: "Muse reported a quota or rate limit. Check your Meta Model API usage and billing.",
     muse_unavailable: "Muse is temporarily unavailable. Please wait before trying again.",
     muse_request: "Muse rejected the image request. Check the selected model and request settings.",
