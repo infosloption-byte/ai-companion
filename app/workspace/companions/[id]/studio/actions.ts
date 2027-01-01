@@ -118,8 +118,6 @@ export async function generateCompanionImage(formData: FormData) {
           model,
           prompt,
           n: 1,
-          output_format: "png",
-          response_format: "b64_json",
           safety_identifier: createHash("sha256").update(user.id).digest("hex"),
         };
     const response = await fetch(endpoint, {
